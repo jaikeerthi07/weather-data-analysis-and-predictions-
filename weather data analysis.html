@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Data Analysis & Prediction</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            font-weight: 300;
+            letter-spacing: -1px;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #495057;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        input, select {
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            transform: translateY(-1px);
+        }
+        
+        button {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 500px;
+            margin: 30px 0;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(145deg, #ffffff, #f8f9fa);
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+            border: 1px solid #e9ecef;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .predictions {
+            background: linear-gradient(145deg, #e3f2fd, #bbdefb);
+            border-radius: 15px;
+            padding: 25px;
+            margin: 30px 0;
+            border-left: 5px solid #2196f3;
+        }
+        
+        .predictions h3 {
+            color: #1976d2;
+            margin-top: 0;
+            font-size: 1.5em;
+        }
+        
+        .prediction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(25, 118, 210, 0.1);
+        }
+        
+        .prediction-item:last-child {
+            border-bottom: none;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+        
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f44336;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Weather Data Analysis & Prediction</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="years">Years of Historical Data</label>
+                <input type="number" id="years" min="1" max="20" value="5">
+            </div>
+            
+            <div class="control-group">
+                <label for="location">Location</label>
+                <select id="location">
+                    <option value="temperate">Temperate Climate</option>
+                    <option value="tropical">Tropical Climate</option>
+                    <option value="arctic">Arctic Climate</option>
+                    <option value="desert">Desert Climate</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="trend">Temperature Trend</label>
+                <select id="trend">
+                    <option value="stable">Stable</option>
+                    <option value="warming">Warming</option>
+                    <option value="cooling">Cooling</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="predictMonths">Months to Predict</label>
+                <input type="number" id="predictMonths" min="1" max="24" value="12">
+            </div>
+        </div>
+        
+        <button onclick="generateAndAnalyze()">Generate Data & Analyze</button>
+        
+        <div id="loading" class="loading" style="display: none;">
+            Analyzing weather patterns and generating predictions
+        </div>
+        
+        <div id="results" style="display: none;">
+            <div class="chart-container">
+                <canvas id="temperatureChart"></canvas>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="avgTemp">--</div>
+                    <div class="stat-label">Average Temperature (°C)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="maxTemp">--</div>
+                    <div class="stat-label">Maximum Temperature (°C)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="minTemp">--</div>
+                    <div class="stat-label">Minimum Temperature (°C)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="trendValue">--</div>
+                    <div class="stat-label">Annual Trend (°C/year)</div>
+                </div>
+            </div>
+            
+            <div class="predictions">
+                <h3>Temperature Predictions</h3>
+                <div id="predictionsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let temperatureChart = null;
+        let weatherData = [];
+        
+        // Climate parameters for different locations
+        const climateParams = {
+            temperate: { baseTemp: 15, amplitude: 12, noise: 3 },
+            tropical: { baseTemp: 27, amplitude: 4, noise: 2 },
+            arctic: { baseTemp: -10, amplitude: 20, noise: 4 },
+            desert: { baseTemp: 25, amplitude: 18, noise: 5 }
+        };
+        
+        // Generate synthetic weather data
+        function generateWeatherData(years, location, trend) {
+            const data = [];
+            const params = climateParams[location];
+            const totalMonths = years * 12;
+            
+            // Trend values per year
+            const trendValues = {
+                stable: 0,
+                warming: 0.5,
+                cooling: -0.3
+            };
+            
+            const yearlyTrend = trendValues[trend];
+            
+            for (let i = 0; i < totalMonths; i++) {
+                const month = i % 12;
+                const year = Math.floor(i / 12);
+                const date = new Date(2020 + year, month, 1);
+                
+                // Seasonal component (sinusoidal)
+                const seasonal = params.amplitude * Math.sin((month / 12) * 2 * Math.PI - Math.PI/2);
+                
+                // Long-term trend
+                const trendComponent = yearlyTrend * (i / 12);
+                
+                // Random noise
+                const noise = (Math.random() - 0.5) * params.noise;
+                
+                // Inter-annual variation
+                const interAnnual = Math.sin((i / 12) * 2 * Math.PI) * 1.5;
+                
+                const temperature = params.baseTemp + seasonal + trendComponent + noise + interAnnual;
+                
+                data.push({
+                    date: date,
+                    temperature: Math.round(temperature * 10) / 10,
+                    month: month,
+                    year: 2020 + year
+                });
+            }
+            
+            return data;
+        }
+        
+        // Simple linear regression
+        function linearRegression(data) {
+            const n = data.length;
+            let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+            
+            data.forEach((point, i) => {
+                sumX += i;
+                sumY += point.temperature;
+                sumXY += i * point.temperature;
+                sumXX += i * i;
+            });
+            
+            const slope = (n * sumXY - sumX * sumY) / (n * sumXX - sumX * sumX);
+            const intercept = (sumY - slope * sumX) / n;
+            
+            return { slope, intercept };
+        }
+        
+        // Seasonal decomposition
+        function calculateSeasonalPattern(data) {
+            const monthlyAvgs = new Array(12).fill(0);
+            const monthCounts = new Array(12).fill(0);
+            
+            data.forEach(point => {
+                monthlyAvgs[point.month] += point.temperature;
+                monthCounts[point.month]++;
+            });
+            
+            for (let i = 0; i < 12; i++) {
+                monthlyAvgs[i] = monthlyAvgs[i] / monthCounts[i];
+            }
+            
+            return monthlyAvgs;
+        }
+        
+        // Generate predictions
+        function generatePredictions(historicalData, monthsToPredict) {
+            const regression = linearRegression(historicalData);
+            const seasonalPattern = calculateSeasonalPattern(historicalData);
+            const overallAvg = historicalData.reduce((sum, d) => sum + d.temperature, 0) / historicalData.length;
+            
+            // Calculate seasonal deviations from overall average
+            const seasonalDeviations = seasonalPattern.map(temp => temp - overallAvg);
+            
+            const predictions = [];
+            const lastDataPoint = historicalData.length - 1;
+            const lastDate = historicalData[lastDataPoint].date;
+            
+            for (let i = 1; i <= monthsToPredict; i++) {
+                const futureIndex = lastDataPoint + i;
+                const futureDate = new Date(lastDate);
+                futureDate.setMonth(futureDate.getMonth() + i);
+                
+                const trendTemp = regression.slope * futureIndex + regression.intercept;
+                const seasonalMonth = futureDate.getMonth();
+                const seasonalAdjustment = seasonalDeviations[seasonalMonth];
+                
+                const predictedTemp = trendTemp + seasonalAdjustment;
+                
+                predictions.push({
+                    date: new Date(futureDate),
+                    temperature: Math.round(predictedTemp * 10) / 10,
+                    month: seasonalMonth
+                });
+            }
+            
+            return { predictions, regression, seasonalPattern };
+        }
+        
+        // Calculate statistics
+        function calculateStats(data) {
+            const temps = data.map(d => d.temperature);
+            const avg = temps.reduce((a, b) => a + b, 0) / temps.length;
+            const max = Math.max(...temps);
+            const min = Math.min(...temps);
+            
+            // Calculate annual trend
+            const regression = linearRegression(data);
+            const annualTrend = regression.slope * 12; // Convert monthly slope to annual
+            
+            return {
+                average: Math.round(avg * 10) / 10,
+                maximum: max,
+                minimum: min,
+                annualTrend: Math.round(annualTrend * 100) / 100
+            };
+        }
+        
+        // Create chart
+        function createChart(historicalData, predictions) {
+            const ctx = document.getElementById('temperatureChart').getContext('2d');
+            
+            if (temperatureChart) {
+                temperatureChart.destroy();
+            }
+            
+            const historicalLabels = historicalData.map(d => 
+                d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+            );
+            const predictionLabels = predictions.map(d => 
+                d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+            );
+            
+            const historicalTemps = historicalData.map(d => d.temperature);
+            const predictionTemps = predictions.map(d => d.temperature);
+            
+            temperatureChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [...historicalLabels, ...predictionLabels],
+                    datasets: [
+                        {
+                            label: 'Historical Temperature',
+                            data: [...historicalTemps, ...new Array(predictions.length).fill(null)],
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 3,
+                            pointHoverRadius: 6
+                        },
+                        {
+                            label: 'Predicted Temperature',
+                            data: [...new Array(historicalData.length).fill(null), ...predictionTemps],
+                            borderColor: '#ff6b6b',
+                            backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointHoverRadius: 7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Temperature Analysis and Prediction',
+                            font: { size: 18, weight: 'bold' },
+                            color: '#2c3e50'
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time Period',
+                                font: { weight: 'bold' }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Temperature (°C)',
+                                font: { weight: 'bold' }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        }
+                    },
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    }
+                }
+            });
+        }
+        
+        // Update statistics display
+        function updateStats(stats) {
+            document.getElementById('avgTemp').textContent = stats.average;
+            document.getElementById('maxTemp').textContent = stats.maximum;
+            document.getElementById('minTemp').textContent = stats.minimum;
+            document.getElementById('trendValue').textContent = stats.annualTrend > 0 ? 
+                `+${stats.annualTrend}` : stats.annualTrend;
+        }
+        
+        // Update predictions display
+        function updatePredictions(predictions) {
+            const container = document.getElementById('predictionsList');
+            container.innerHTML = '';
+            
+            predictions.slice(0, 6).forEach(pred => {
+                const item = document.createElement('div');
+                item.className = 'prediction-item';
+                item.innerHTML = `
+                    <span>${pred.date.toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'long' 
+                    })}</span>
+                    <span style="font-weight: bold; color: #667eea;">${pred.temperature}°C</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+        
+        // Main analysis function
+        async function generateAndAnalyze() {
+            const years = parseInt(document.getElementById('years').value);
+            const location = document.getElementById('location').value;
+            const trend = document.getElementById('trend').value;
+            const predictMonths = parseInt(document.getElementById('predictMonths').value);
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            
+            // Simulate processing time
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            try {
+                // Generate data
+                weatherData = generateWeatherData(years, location, trend);
+                
+                // Calculate statistics  
+                const stats = calculateStats(weatherData);
+                
+                // Generate predictions
+                const predictionResult = generatePredictions(weatherData, predictMonths);
+                
+                // Update displays
+                createChart(weatherData, predictionResult.predictions);
+                updateStats(stats);
+                updatePredictions(predictionResult.predictions);
+                
+                // Hide loading and show results
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'block';
+                
+            } catch (error) {
+                console.error('Analysis error:', error);
+                document.getElementById('loading').innerHTML = 
+                    '<div class="error">Error occurred during analysis. Please try again.</div>';
+            }
+        }
+        
+        // Initialize with default analysis
+        window.addEventListener('load', () => {
+            generateAndAnalyze();
+        });
+    </script>
+</body>
+</html>
